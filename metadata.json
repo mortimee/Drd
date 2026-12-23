@@ -1,0 +1,6 @@
+{
+  "name": "CloakRoute Studio",
+  "description": "Original Android privacy router app preview, smart AndroidManifest.xml translator & validator, and native Debug APK Gradle project exporter.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
