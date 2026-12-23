@@ -1,0 +1,3 @@
+-keep class org.cloakroute.netguard.vpn.** { *; }
+-keep class org.cloakroute.netguard.tiles.** { *; }
+-keep class org.cloakroute.netguard.receivers.** { *; }

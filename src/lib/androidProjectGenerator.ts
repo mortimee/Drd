@@ -43,13 +43,18 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Install Android SDK platform and build tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-${config.compileSdk}" "build-tools;${config.compileSdk}.0.0"
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
 
       - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle :app:assembleDebug --stacktrace --no-daemon
 
       - name: Upload app-debug.apk artifact
         uses: actions/upload-artifact@v4
@@ -239,6 +244,66 @@ dependencies {
 `,
     },
     {
+      path: 'app/src/main/res/drawable/ic_launcher_background.xml',
+      language: 'xml',
+      description: 'Solid cobalt adaptive launcher icon background.',
+      content: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M0,0h108v108h-108z" />
+</vector>
+`,
+    },
+    {
+      path: 'app/src/main/res/drawable/ic_launcher_foreground.xml',
+      language: 'xml',
+      description: 'Adaptive launcher shield foreground icon.',
+      content: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2.5"
+        android:scaleY="2.5"
+        android:translateX="24"
+        android:translateY="24">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M12,2L4,5v6.09c0,5.05 3.41,9.76 8,10.91c4.59,-1.15 8,-5.86 8,-10.91V5L12,2zM12,11.99h7c-0.53,4.12 -3.28,7.79 -7,8.94V12H5V6.3l7,-3.11v8.8z" />
+    </group>
+</vector>
+`,
+    },
+    {
+      path: 'app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',
+      language: 'xml',
+      description: 'Adaptive launcher icon definition (API 26+).',
+      content: `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
+`,
+    },
+    {
+      path: 'app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml',
+      language: 'xml',
+      description: 'Round adaptive launcher icon definition (API 26+).',
+      content: `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
+`,
+    },
+    {
       path: `app/src/main/java/${pkgPath}/CloakRouteApp.kt`,
       language: 'kotlin',
       description: 'Application class creating notification channels on Android 8+.',
@@ -285,7 +350,9 @@ class CloakRouteApp : Application() {
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.net.VpnService
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.core.app.NotificationCompat
 import ${config.packageName}.CloakRouteApp
@@ -319,7 +386,16 @@ class CloakVpnService : VpnService() {
             .setMtu(1420)
 
         tunnelInterface = builder.establish()
-        startForeground(NOTIFICATION_ID, buildStatusNotification())
+        val notification = buildStatusNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
     }
 
     private fun stopTunnel() {
