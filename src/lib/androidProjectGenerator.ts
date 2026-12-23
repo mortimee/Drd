@@ -27,9 +27,13 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   assemble-debug:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -41,20 +45,21 @@ jobs:
           java-version: "17"
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK platform and build tools
-        run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-${config.compileSdk}" "build-tools;${config.compileSdk}.0.0"
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platforms;android-${config.compileSdk} build-tools;${config.compileSdk}.0.0 platform-tools"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
+          validate-wrappers: false
 
       - name: Build Debug APK
         run: gradle :app:assembleDebug --stacktrace --no-daemon
+
+      - name: Verify APK output
+        run: ls -lh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload app-debug.apk artifact
         uses: actions/upload-artifact@v4
@@ -104,6 +109,8 @@ include(":app")
       language: 'properties',
       description: 'JVM memory tuning and AndroidX flags for fast debug builds.',
       content: `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+org.gradle.daemon=false
+org.gradle.parallel=true
 android.useAndroidX=true
 kotlin.code.style=official
 android.nonTransitiveRClass=true
@@ -170,7 +177,6 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
 }
 `,
     },
